@@ -7,10 +7,10 @@ const executablePath=process.env.CHROME_PATH;
 const browser=await chromium.launch({headless:true,...(executablePath?{executablePath}:{})});
 try{
  const context=await browser.newContext({offline:true,viewport:{width:1280,height:900}}),page=await context.newPage(),errors=[],network=[];
- page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://localhost:19876/'))network.push(r.url())});
+ page.on('dialog',d=>d.accept());page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://localhost:19876/'))network.push(r.url())});
  await page.route('http://localhost:19876/Vyplatapp.html',route=>route.fulfill({contentType:'text/html',body:source}));
  await page.goto('http://localhost:19876/Vyplatapp.html');
- await page.clock.setFixedTime(new Date('2026-09-21T09:00:00+02:00'));
+ await page.clock.setFixedTime(new Date('2026-09-21T09:00:00+02:00'));await page.evaluate(()=>snoozeStorageWarning());
  await page.evaluate(()=>go('settings'));assert.equal(await page.locator('#disk-connect').isDisabled(),true);assert.match(await page.locator('#connect-help').innerText(),/první dva kroky/);await page.evaluate(()=>go('today'));
  await page.evaluate(()=>{localStorage.setItem('vp.orders','original-app-sentinel');settings.reminders=[];render()});
  await page.locator('#q-amount').fill('12 345,50');await page.locator('#q-ico').fill('12345678');await page.locator('button[onclick="quickAdd()"]').click();
@@ -23,7 +23,7 @@ try{
  await page.evaluate(()=>{go('settings');document.getElementById('st-name').value='Test';saveSettings();setPreset(5)});
  // Actual browser FileSystemFileHandle + createWritable (OPFS), with a picker replacement.
  await page.evaluate(async html=>{const dir=await navigator.storage.getDirectory();window.testHandle=await dir.getFileHandle('Vyplatapp.html',{create:true});const w=await testHandle.createWritable();await w.write(html);await w.close();window.showOpenFilePicker=async()=>[testHandle]},source);
- await page.evaluate(()=>connectHTML());
+ await page.evaluate(()=>{storageWarningUntil=0;checkStorageWarning()});assert.equal(await page.locator('#storage-warning').isVisible(),true);await page.evaluate(()=>connectHTML());assert.equal(await page.locator('#storage-warning').isVisible(),false);
  assert.match(await page.locator('#disk-status').innerText(),/Uloženo na disk/);
  assert.equal(await page.evaluate(()=>diskRevision===revision),true);
  // Changes arriving while a write is in flight must be included in the final HTML.
@@ -42,9 +42,9 @@ try{
  const invalid=structuredClone(legacy);invalid.orders[0].date='2026-02-31';assert.equal(await page.evaluate(d=>{const before=JSON.stringify(snapshot());try{mergeBackup(d);return false}catch(e){return before===JSON.stringify(snapshot())}},invalid),true);
  await page.evaluate(()=>flushDisk());saved=await page.evaluate(async()=>await(await testHandle.getFile()).text());await fs.writeFile(file,saved);
  const injectionContext=await browser.newContext({offline:true});const injectionPage=await injectionContext.newPage();await injectionPage.goto('file://'+file);assert.equal(await injectionPage.evaluate(()=>window.injected),undefined);assert.equal(await injectionPage.evaluate(()=>orders.find(o=>o.id==='legacy-order').note),legacy.orders[1].note);await injectionContext.close();
- // Real downloads: JSON, HTML, and a valid three-sheet Excel archive.
+ // Real downloads: HTML and a valid three-sheet Excel archive.
  const download=async action=>{const event=page.waitForEvent('download');await action();const d=await event;const dest=path.join(temp,d.suggestedFilename());await d.saveAs(dest);return dest};
- const jsonFile=await download(()=>page.evaluate(()=>exportJSON()));const json=JSON.parse(await fs.readFile(jsonFile,'utf8'));assert.equal(json.orders.length,2);
+ assert.equal(await page.evaluate(()=>typeof exportJSON),'undefined');const jsonFile=path.join(temp,'import-fixture.json');await fs.writeFile(jsonFile,JSON.stringify(await page.evaluate(()=>snapshot())));
  const input=page.locator('input[type="file"]');await input.setInputFiles(jsonFile);await page.waitForFunction(()=>document.getElementById('toast-t').textContent.startsWith('Import hotov'));
  const excel=await download(()=>page.evaluate(()=>exportXLSX('all')));assert.equal((await fs.readFile(excel)).readUInt32LE(0),0x04034b50);console.log('XLSX_ARTIFACT='+excel);
  const htmlFile=await download(()=>page.evaluate(()=>downloadHTML()));assert.ok((await fs.readFile(htmlFile,'utf8')).includes('legacy-order'));
@@ -60,9 +60,9 @@ try{
  // Permission failure and cancellation keep local state and accurate disk status.
  await page.evaluate(html=>{window.showOpenFilePicker=async()=>[{getFile:async()=>new File([html],'Vyplatapp.html'),requestPermission:async()=>'denied'}]},source);await page.evaluate(()=>connectHTML());assert.match(await page.locator('#disk-status').innerText(),/nebyl povolen/);
  await page.evaluate(()=>{window.showOpenFilePicker=async()=>{throw new DOMException('cancel','AbortError')}});await page.evaluate(()=>connectHTML());assert.equal(await page.evaluate(()=>orders[0].amount),32000);
- await page.reload();assert.equal(await page.evaluate(()=>orders[0].amount),32000);assert.match(await page.locator('#disk-status').innerText(),/Obnovena novější/);
+ await page.reload();await page.evaluate(()=>snoozeStorageWarning());assert.equal(await page.evaluate(()=>orders[0].amount),32000);assert.match(await page.locator('#disk-status').innerText(),/Obnovena novější/);
  // Unavailable storage and unavailable picker do not break CRUD.
- const fallbackContext=await browser.newContext({offline:true,viewport:{width:390,height:844}});await fallbackContext.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}});window.showOpenFilePicker=undefined});const fallback=await fallbackContext.newPage();fallback.on('pageerror',e=>errors.push(e.message));await fallback.goto('file://'+path.resolve('Vyplatapp.html'));await fallback.locator('#q-amount').fill('500');await fallback.locator('button[onclick="quickAdd()"]').click();assert.equal(await fallback.evaluate(()=>orders.length),1);await fallback.evaluate(()=>go('settings'));assert.match(await fallback.locator('#local-status').innerText(),/není dostupná/);assert.match(await fallback.locator('#local-help').innerText(),/stažení HTML/);
+ const fallbackContext=await browser.newContext({offline:true,viewport:{width:390,height:844}});await fallbackContext.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}});window.showOpenFilePicker=undefined});const fallback=await fallbackContext.newPage();fallback.on('pageerror',e=>errors.push(e.message));await fallback.goto('file://'+path.resolve('Vyplatapp.html'));await fallback.evaluate(()=>snoozeStorageWarning());await fallback.locator('#q-amount').fill('500');await fallback.locator('button[onclick="quickAdd()"]').click();assert.equal(await fallback.evaluate(()=>orders.length),1);await fallback.evaluate(()=>go('settings'));assert.match(await fallback.locator('#local-status').innerText(),/není dostupná/);assert.match(await fallback.locator('#local-help').innerText(),/stažení HTML/);
  assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await fallback.screenshot({path:path.join(temp,'mobile.png'),fullPage:true});await fallbackContext.close();
  // A second tab changing the same backup disconnects this tab before it can overwrite.

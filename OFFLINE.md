@@ -8,13 +8,21 @@ V Nastavení je číslovaný návod: stáhnout HTML, otevřít stažený soubor,
 
 Ve Firefoxu, Safari i Chrome se změny automaticky ukládají v prohlížeči. Stav uložení v Nastavení rozlišuje **Uloženo v prohlížeči** a **Uloženo na disk**. Dostupnost místního úložiště se ověřuje i při prvním spuštění.
 
-**Stáhnout HTML** uloží aplikaci včetně aktuálních dat do nového souboru. Pro přenos na jiné zařízení nebo do jiného prohlížeče otevři staženou kopii. Místní úložiště se mezi prohlížeči nesdílí. Vymazání dat prohlížeče, soukromý režim nebo přesunutí souboru mohou místní zálohu odstranit či znepřístupnit. Chování místního úložiště pro `file://` se může lišit podle prohlížeče; přenosná záloha je uložené HTML nebo JSON.
+**Stáhnout HTML** uloží aplikaci včetně aktuálních dat do nového souboru. Pro přenos na jiné zařízení nebo do jiného prohlížeče otevři staženou kopii. Místní úložiště se mezi prohlížeči nesdílí. Vymazání dat prohlížeče, soukromý režim nebo přesunutí souboru mohou místní zálohu odstranit či znepřístupnit. Chování místního úložiště pro `file://` se může lišit podle prohlížeče; přenosná záloha je uložené HTML.
 
 Chrome a Edge s podporou File System Access API nabízejí také **Zapnout ukládání do HTML**. Vyber tentýž soubor a povol zápis. Změny se zapisují po přibližně 450 ms, zelený stav se zobrazí až po dokončení zápisu. Po novém otevření soubor znovu připoj. Firefox a Safari toto tlačítko nezobrazují, protože nepodporují přímé přepisování uživatelem vybraného souboru.
 
-Při nedostupném úložišti aplikace upozorní a nabídne stažení HTML nebo export JSON. Stažení samo nikdy nepotvrdí dokončený zápis na disk, protože aplikace nemůže ověřit, zda uživatel soubor uložil.
+Při nedostupném úložišti aplikace upozorní a nabídne stažení HTML. Stažení samo nikdy nepotvrdí dokončený zápis na disk, protože aplikace nemůže ověřit, zda uživatel soubor uložil.
 
-## Import a export
+## Upozornění na neuložené změny
+
+Při otevření bez zapnutého zápisu do HTML se zobrazí upozornění pro Mirušku. V Chrome/Edge nabízí zapnutí ukládání (z místního souboru), z webového náhledu odkaz na návod. Firefox/Safari nabídnou stažení HTML. Upozornění je možné odložit na deset minut. Další kontrola probíhá každých 30 sekund a při změně stavu; nová chyba zápisu se ukáže ihned. Po připojení souboru upozornění zmizí. Při zavírání s neuloženými změnami aplikace požádá prohlížeč o potvrzení; prohlížeč jeho zobrazení nemusí vždy povolit.
+
+Stažení HTML upozornění odloží, ale nepotvrdí dokončený zápis. Export do Excelu stav uložení aplikace nemění.
+
+## Import starších dat a Excel
+
+Export JSON je odstraněný. Záloha aplikace a dat se vytváří přes Stáhnout HTML. Import dřívějších JSON záloh zůstává dostupný pod Načíst starší zálohu.
 
 JSON přijímá původní formát verze 1 i nový formát verze 2. Import ověří celý soubor a sloučí záznamy podle ID a času změny. Opakování importu nevytvoří duplicity; starší záloha nepřepíše novější záznamy. Při různých ID pro stejné datum vyhrává nejnovější aktivní značka volna.
 
@@ -26,7 +34,7 @@ Excel vzniká přímo v aplikaci jako XLSX se třemi listy **Objednávky**, **Dn
 
 Vlastní klíč `vyplatapp.offline.<documentId>` nezasahuje do původních klíčů `vp.*`. Novější místní záloha se při otevření obnoví. Zápisy do HTML probíhají postupně a změněný soubor se bez upozornění nepřepíše. Při souběžné práci používej jednu kartu na jeden soubor. Chyba disku či oprávnění nesmaže místní data.
 
-Smazání offline dat vyžaduje potvrzení a může se propsat do připojeného HTML. Předem exportuj JSON.
+Smazání offline dat vyžaduje potvrzení a může se propsat do připojeného HTML. Předem si stáhni kopii HTML.
 
 ## Zachované funkce
 
@@ -52,7 +60,8 @@ Ověřeno 2. 12. 2026 v Chrome 160 Dev, Firefoxu 153 a WebKitu 26.5 (jádro Safa
 - otevření přes `file://`, objednávky, úpravy, smazání a vrácení, kalendář a nastavení;
 - automatické místní ukládání a obnovení po načtení stránky;
 - stažení HTML s daty a jeho otevření v novém čistém profilu;
-- import/export JSON, export XLSX, pauza a mobilní šířka 390 px;
+- import starších JSON záloh (export JSON byl odstraněn), export XLSX, pauza a mobilní šířka 390 px;
+- upozornění při otevření, odložení, opětovné připomenutí a zmizení po zapnutí zápisu;
 - nedostupné úložiště, skrytí nepodporovaných funkcí a odstranění nadbytečných instrukcí;
 - nulové externí síťové požadavky a žádné chyby JavaScriptu.
 

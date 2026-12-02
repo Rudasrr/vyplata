@@ -603,6 +603,7 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
 @media(max-width:559px){.pay-heading strong{font-size:21px}.daily-board .main .day-tier-value{font-size:22px}.daily-board .day-tier-value small{display:block}.view .trend-svg,#v-today .trend-svg{height:140px}}
 
 .disk-status{font-size:13px;font-weight:700;overflow-wrap:anywhere}.disk-status.ok{color:#1e7f5c}.disk-status.warn{color:#8e5c15}.disk-status.error{color:var(--danger)}.disk-status.local{color:var(--ink-2)}[hidden]{display:none!important}.offline-actions{display:flex;gap:8px;flex-wrap:wrap}.storage-steps{list-style:none;counter-reset:storage;display:grid;gap:0}.storage-steps>li{counter-increment:storage;position:relative;padding:16px 0 16px 42px;border-top:1px solid var(--line)}.storage-steps>li:first-child{border-top:0;padding-top:6px}.storage-steps>li:before{content:counter(storage);position:absolute;left:0;top:15px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--t1-soft);color:#8e2f66;font-weight:800;font-size:13px}.storage-steps>li:first-child:before{top:5px}.storage-steps h3{font-size:14px;margin:0 0 6px}.storage-steps p{font-size:13px;color:var(--ink-2);margin:0 0 10px}.storage-steps .disk-status{display:block;margin:10px 0 0}.storage-note{font-size:12px!important;margin:10px 0 0!important}
+.storage-warning{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 40px);overflow:auto;border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--card);color:var(--ink);box-shadow:0 20px 70px #2b223633}.storage-warning::backdrop{background:#2b223655}.storage-warning h2{color:var(--ink);font-size:20px;line-height:1.3;margin:0 0 12px}.storage-warning p{font-size:14px;color:var(--ink-2);margin:0 0 20px}.storage-warning .offline-actions{gap:10px}.storage-warning button{white-space:normal}
 </style>
 </head>
 <body>
@@ -715,12 +716,12 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
         <p class="storage-note">Po dalším otevření aplikace soubor znovu připoj.</p>
       </li>
       <li>
-        <h3>Pracuj a zálohuj</h3>
+        <h3>Pracuj s aplikací</h3>
         <p id="local-help"></p>
         <p id="local-status"></p>
         <span id="disk-status" class="disk-status local" role="status" aria-live="polite">Připraveno · data jsou v tomto HTML</span>
-        <p class="storage-note">Pro zálohu dat použij Exportovat JSON. Importem načteš dříve uloženou zálohu. Aktuální kopii celé aplikace stáhneš tlačítkem v prvním kroku.</p>
-        <div class="offline-actions" style="margin-top:10px"><button class="btn soft" onclick="exportJSON()">Exportovat JSON</button><label class="btn ghost" style="cursor:pointer">Importovat JSON<input type="file" accept="application/json" style="display:none" onchange="importJSON(this)"></label></div>
+        <p class="storage-note">Aktuální kopii celé aplikace včetně dat stáhneš tlačítkem v prvním kroku.</p>
+        <details><summary>Načíst starší zálohu</summary><label class="btn ghost" style="cursor:pointer;margin-top:10px">Importovat JSON<input type="file" accept="application/json" style="display:none" onchange="importJSON(this)"></label></details>
       </li>
     </ol>
   </section>
@@ -751,6 +752,12 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
     <p class="small faint" style="margin-top:10px">Zvuk a upozornění se spustí po uplynutí času. Na mobilu nech kartu otevřenou, nebo přidej aplikaci na plochu.</p>
   </div>
 </div>
+
+<dialog id="storage-warning" class="storage-warning" role="alertdialog" aria-labelledby="storage-warning-title" aria-describedby="storage-warning-text" oncancel="event.preventDefault();snoozeStorageWarning()">
+  <h2 id="storage-warning-title">Miruško, ukládání do HTML není zapnuté</h2>
+  <p id="storage-warning-text"></p>
+  <div class="offline-actions"><button class="btn" id="storage-warning-action" onclick="actOnStorageWarning()">Nastavit ukládání</button><button class="btn ghost" onclick="snoozeStorageWarning()">Připomenout později</button></div>
+</dialog>
 
 <div class="remind" id="remind"><span></span><button onclick="this.parentNode.classList.remove('show')">OK</button></div>
 <div class="toast" id="toast"><span id="toast-t"></span><button id="toast-b" style="display:none"></button></div>
@@ -789,6 +796,7 @@ let settings=copy(initialState.settings),orders=copy(initialState.orders),days=c
 let stateTime=initialState.savedAt,viewMonth=null;
 let fileHandle=null,lastDiskText=null,diskTime=null,diskError='',diskBusy=false,writeTask=null,saveTimer=null;
 let revision=0,diskRevision=-1;
+let storageWarningReady=false,storageWarningUntil=0,lastWarningError='';
 function snapshot(){return {version:2,app:'vyplatapp-offline',documentId:embeddedState.documentId,savedAt:stateTime,settings,orders,days,meta,pause,fired}}
 function persist(){
   stateTime=new Date(Math.max(Date.now(),Date.parse(stateTime||'1970-01-01')+1)).toISOString();revision++;
@@ -801,15 +809,36 @@ function renderDiskStatus(){
   const clean=fileHandle&&diskRevision===revision;
   const message=diskError||(diskBusy?'Ukládám na disk…':clean?'Uloženo na disk · '+new Date(diskTime).toLocaleTimeString('cs-CZ'):fileHandle?'Čeká na uložení do souboru':!localOK?'Místní ukládání není dostupné · stáhni HTML':recovered?'Obnovena novější záloha v prohlížeči':localTime?'Uloženo v prohlížeči · '+new Date(localTime).toLocaleTimeString('cs-CZ'):'Připraveno · data jsou v tomto HTML');
   el.textContent=message;el.className='disk-status '+(diskError||!localOK&&!clean?'error':clean?'ok':diskBusy||fileHandle?'warn':'local');
-  document.getElementById('local-help').textContent=localOK?'Každá změna se automaticky ukládá v tomto prohlížeči. Při dalším otevření stejného souboru ji znovu načteme.':'Tento prohlížeč místní data neukládá. Pro zachování změn použij stažení HTML nebo export JSON níže.';
+  document.getElementById('local-help').textContent=localOK?'Každá změna se automaticky ukládá v tomto prohlížeči. Při dalším otevření stejného souboru ji znovu načteme.':'Tento prohlížeč místní data neukládá. Pro zachování změn použij stažení HTML v prvním kroku.';
   document.getElementById('local-status').hidden=localOK&&!storageConflict;
-  document.getElementById('local-status').textContent=storageConflict?'Jiná karta změnila data. Stáhni svou kopii HTML.':localOK?'Automatické ukládání v tomto prohlížeči.':'Místní záloha není dostupná. Stáhni HTML nebo exportuj JSON.';
+  document.getElementById('local-status').textContent=storageConflict?'Jiná karta změnila data. Stáhni svou kopii HTML.':localOK?'Automatické ukládání v tomto prohlížeči.':'Místní záloha není dostupná. Stáhni aktuální HTML.';
   document.querySelectorAll('[data-disk-connect]').forEach(button=>{button.hidden=!canWriteHTML();button.disabled=diskBusy||location.protocol!=='file:';button.textContent=fileHandle?'Uložit teď':'Zapnout ukládání do HTML'});
   document.getElementById('direct-save-step').hidden=!canWriteHTML();
   const localFile=location.protocol==='file:';
   document.getElementById('disk-help').textContent=localFile?'Aplikaci už máš otevřenou z disku. Tlačítkem si můžeš stáhnout novou kopii s aktuálními daty.':'Nejdřív si ulož Vyplatapp.html do počítače. Stažený soubor obsahuje aplikaci i aktuální data.';
   document.getElementById('open-file-help').textContent=localFile?'Hotovo: máš otevřený místní HTML soubor. Pokračuj dalším krokem.':'Ve složce Stažené soubory otevři Vyplatapp.html v prohlížeči. Pak v něm přejdi do Nastavení.';
   document.getElementById('connect-help').textContent=localFile?'Vyber tentýž otevřený soubor a povol zápis. Další změny se do něj uloží automaticky.':'Tlačítko se zpřístupní až ve staženém souboru. Nejdřív dokonči první dva kroky.';
+  if(storageWarningReady)checkStorageWarning();
+}
+function snoozeStorageWarning(){storageWarningUntil=Date.now()+10*60000;document.getElementById('storage-warning').close()}
+function checkStorageWarning(){
+  const dialog=document.getElementById('storage-warning');
+  if(fileHandle&&!diskError){if(dialog.open)dialog.close();return}
+  const newError=!!diskError&&diskError!==lastWarningError;
+  if(!newError&&Date.now()<storageWarningUntil)return;
+  lastWarningError=diskError;
+  const direct=canWriteHTML(),localFile=location.protocol==='file:';
+  document.getElementById('storage-warning-title').textContent=diskError?'Miruško, uložení do HTML se nezdařilo':direct?'Miruško, ukládání do HTML není zapnuté':'Miruško, nezapomeň uložit HTML';
+  document.getElementById('storage-warning-text').textContent=!localOK?'Změny se neukládají ani v prohlížeči. Stáhni si aktuální HTML, ať o ně nepřijdeš.':diskError?'Změny zůstávají v prohlížeči. Zkontroluj ukládání v Nastavení nebo si stáhni aktuální HTML.':direct?(localFile?'Bez zapnutého ukládání zůstávají nové změny jen v tomto prohlížeči. Zapni ukládání do souboru.':'Nejdřív si stáhni HTML a otevři ho z disku. Pak v Nastavení zapni ukládání do souboru.'):'Tento prohlížeč neumí automaticky přepisovat HTML. Změny máš v prohlížeči; pro uložení do souboru stáhni aktuální kopii.';
+  document.getElementById('storage-warning-action').textContent=!direct||!localOK?'Stáhnout HTML':diskError||!localFile?'Otevřít návod':'Zapnout ukládání';
+  if(!dialog.open)dialog.showModal();
+}
+function actOnStorageWarning(){
+  const direct=canWriteHTML(),localFile=location.protocol==='file:';
+  snoozeStorageWarning();
+  if(!direct||!localOK){downloadHTML();return}
+  if(localFile&&!diskError){connectHTML();return}
+  go('settings');document.getElementById('storage-guide').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function htmlWithData(data){return HTML_TEMPLATE.replace(DATA_PATTERN,()=>'<script id="vyplatapp-data" type="application/json">'+JSON.stringify(data).replace(/</g,'\\u003c').replace(/&/g,'\\u0026').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+'<\/script>')}
 function dataFromHTML(source){const match=source.match(DATA_PATTERN);if(!match)throw Error('Vyber offline soubor Vyplatapp.html');return validateData(JSON.parse(match[1]),true)}
@@ -844,8 +873,8 @@ function flushDisk(){
   })();return writeTask;
 }
 function downloadFile(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
-function downloadHTML(){downloadFile(new Blob([htmlWithData(snapshot())],{type:'text/html;charset=utf-8'}),'Vyplatapp.html');toast('HTML připravené ke stažení');/* Download completion cannot be observed: do not show disk-saved status. */}
-window.addEventListener('beforeunload',event=>{if(diskBusy||fileHandle&&diskRevision!==revision||!localOK&&revision>0){event.preventDefault();event.returnValue=''}});
+function downloadHTML(){snoozeStorageWarning();downloadFile(new Blob([htmlWithData(snapshot())],{type:'text/html;charset=utf-8'}),'Vyplatapp.html');toast('HTML připravené ke stažení');/* Download completion cannot be observed: do not show disk-saved status. */}
+window.addEventListener('beforeunload',event=>{if(diskBusy||fileHandle&&diskRevision!==revision||!fileHandle&&(revision>0||recovered)){event.preventDefault();event.returnValue=''}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&fileHandle){clearTimeout(saveTimer);flushDisk()}});
 window.addEventListener('storage',event=>{if(event.key===STORAGE_KEY){storageConflict=true;localOK=false;diskError='Jiná karta změnila data. Stáhni si svou kopii HTML.';clearTimeout(saveTimer);fileHandle=null;renderDiskStatus()}});
 const uid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
@@ -1103,7 +1132,7 @@ function saveSettings(){
 }
 
 /* ================= BACKUP ================= */
-function exportJSON(){meta.lastExport=new Date().toISOString();persist();downloadFile(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),`vyplatapp-${todayIso()}.json`);renderSettings()}
+
 function mergeBackup(raw){
   const data=validateData(raw); // Validate the entire import before changing any live data.
   const mergedOrders=copy(orders),mergedDays=copy(days);let n=0;
@@ -1115,7 +1144,7 @@ function mergeBackup(raw){
   orders=mergedOrders;days=mergedDays;persist();render();return n;
 }
 async function importJSON(inp){const file=inp.files[0];if(!file)return;try{if(file.size>50*1024*1024)throw Error('Soubor je příliš velký');const n=mergeBackup(JSON.parse(await file.text()));toast(`Import hotov: ${n} objednávek sloučeno`)}catch(e){toast('Import se nezdařil: '+e.message)}finally{inp.value=''}}
-function wipe(){if(!confirm('Smazat objednávky, volno a nastavení této offline kopie? Po připojení se změna uloží i do HTML. Předem si exportuj JSON.'))return;orders=[];days=[];settings=copy(DEF_SETTINGS);meta={lastExport:null};pause={endsAt:null,minutes:15};fired={date:'',keys:[]};clearInterval(pTimer);pTimer=null;stopAlarm();persist();resetForm();render();updatePauseTab();toast('Data této offline kopie smazána')}
+function wipe(){if(!confirm('Smazat objednávky, volno a nastavení této offline kopie? Po připojení se změna uloží i do HTML. Předem si stáhni kopii HTML.'))return;orders=[];days=[];settings=copy(DEF_SETTINGS);meta={lastExport:null};pause={endsAt:null,minutes:15};fired={date:'',keys:[]};clearInterval(pTimer);pTimer=null;stopAlarm();persist();resetForm();render();updatePauseTab();toast('Data této offline kopie smazána')}
 
 /* ================= EXCEL ================= */
 /* Small native OOXML writer: UTF-8 XML in an uncompressed ZIP, no runtime libraries. */
@@ -1257,6 +1286,7 @@ let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(r
 /* ================= BOOT ================= */
 resetForm(); render(); renderDiskStatus(); updatePauseTab(); if(recovered)toast('Obnovena novější záloha v prohlížeči');if(bootWarning)toast(bootWarning);
 document.addEventListener('click',function once(){if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();document.removeEventListener('click',once)});
+storageWarningReady=true;checkStorageWarning();setInterval(checkStorageWarning,30000);
 setInterval(()=>{if(todayIso()!==document.getElementById('o-date').dataset.day){document.getElementById('o-date').dataset.day=todayIso();render()}},60000);
 </script>
 </body>
