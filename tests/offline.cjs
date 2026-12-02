@@ -1,0 +1,16 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('Vyplatapp.html','utf8'),original=fs.readFileSync('index.html','utf8');
+const part=(source,a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
+assert.ok(!/supabase|fonts\.googleapis|cdn\.|initCloud|cloudLogin|pushPending/i.test(html.replace(/data:font\/ttf;base64,[A-Za-z0-9+/=]+/g,'')));
+assert.ok(!/<(?:link|script)[^>]*(?:src|href)=["']https?:/i.test(html));
+new vm.Script([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1]);
+for(const [a,b]of [['const pad=','/* ================= RENDER: TODAY'],['function primaryTier','function dailyTierMarkup'],['function paceStats','function renderOverviewMonth']])assert.equal(part(html,a,b),part(original,a,b),'Calculation code preserved: '+a);
+const ctx=vm.createContext({console,Date,crypto:require('node:crypto'),navigator:{onLine:false}});
+vm.runInContext(`let settings={base:21875,daily:8000,tiers:[{min:90,rate:7},{min:100,rate:11},{min:136,rate:15}]},days=[],orders=[],viewMonth;\n${part(html,'const pad=','/* ================= RENDER: TODAY')}\n${part(html,'function primaryTier','function dailyTierMarkup')}\n${part(html,'const KINDS=','function renderMonth')}\n${part(html,'function paceStats','function renderOverviewMonth')}\nfunction persist(){} function renderMonth(){} const uid=()=>crypto.randomUUID(); todayIso=()=> '2026-09-21'; remainingDays=s=>s.wd.filter(d=>d>=todayIso()).length;`,ctx);
+const run=s=>vm.runInContext(s,ctx);
+assert.equal(run("monthStats('2026-09').target"),168000);assert.equal(run("monthStats('2026-09').wd.length"),21);
+run("orders=[{date:'2026-09-18',amount:100000}]");const budget=run("dailyTierStats(monthStats('2026-09'),{min:100}).target");assert.equal(budget,68000/7);
+run("orders.push({date:'2026-09-21',amount:5000})");assert.equal(run("dailyTierStats(monthStats('2026-09'),{min:100}).target"),budget);
+run("cycleMark('2026-09-22')");assert.equal(run("monthStats('2026-09').target"),160000);run("cycleMark('2026-09-22')");assert.equal(run("monthStats('2026-09').target"),168000);assert.equal(run("monthStats('2026-09').wd.length"),20);run("cycleMark('2026-09-22')");assert.equal(run("monthStats('2026-09').wd.length"),21);
+run("days=[];orders=[{date:'2026-09-21',amount:35000}]");assert.equal(run("paceStats(monthStats('2026-09')).estimate"),58625);assert.equal(run("payout(168000,100)"),40355);assert.equal(run("payout(228480,136)"),56147);
+console.log('PASS: standalone syntax, no external dependencies, unchanged calculations, fund, tiers, vacation, daily pace, payout');
