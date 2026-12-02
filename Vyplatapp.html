@@ -700,26 +700,27 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
     <h2 id="storage-guide-title">Jak ukládat a zálohovat data</h2>
     <ol class="storage-steps">
       <li>
-        <h3>Pracuj s aplikací</h3>
-        <p id="local-help">Každá změna se automaticky ukládá v tomto prohlížeči. Při dalším otevření stejného souboru ji znovu načteme.</p>
-        <p id="local-status"></p>
-        <span id="disk-status" class="disk-status local" role="status" aria-live="polite">Připraveno · data jsou v tomto HTML</span>
+        <h3>Stáhni aplikaci</h3>
+        <p id="disk-help">Stáhni Vyplatapp.html do počítače. Soubor obsahuje aplikaci i aktuální data.</p>
+        <button class="btn soft" id="html-download" onclick="downloadHTML()">Stáhnout HTML</button>
+      </li>
+      <li>
+        <h3>Otevři stažený soubor</h3>
+        <p id="open-file-help">Ve složce Stažené soubory otevři Vyplatapp.html v prohlížeči. Pak v něm přejdi do Nastavení.</p>
       </li>
       <li id="direct-save-step" hidden>
         <h3>Zapni ukládání do HTML</h3>
-        <p>Vyber právě otevřený soubor Vyplatapp.html a povol zápis. Další změny se do něj uloží automaticky.</p>
+        <p id="connect-help">Vyber tentýž stažený soubor a povol zápis. Další změny se do něj uloží automaticky.</p>
         <button class="btn" id="disk-connect" data-disk-connect onclick="connectHTML()">Zapnout ukládání do HTML</button>
         <p class="storage-note">Po dalším otevření aplikace soubor znovu připoj.</p>
       </li>
       <li>
-        <h3>Stáhni přenosnou kopii</h3>
-        <p id="disk-help">Stáhni HTML s aktuálními daty. Uložený soubor můžeš otevřít i na jiném zařízení.</p>
-        <button class="btn soft" id="html-download" onclick="downloadHTML()">Stáhnout HTML</button>
-      </li>
-      <li>
-        <h3>Zálohuj nebo obnov data</h3>
-        <p>Export si odlož jako zálohu. Importem načteš data z dříve uloženého JSON.</p>
-        <div class="offline-actions"><button class="btn soft" onclick="exportJSON()">Exportovat JSON</button><label class="btn ghost" style="cursor:pointer">Importovat JSON<input type="file" accept="application/json" style="display:none" onchange="importJSON(this)"></label></div>
+        <h3>Pracuj a zálohuj</h3>
+        <p id="local-help"></p>
+        <p id="local-status"></p>
+        <span id="disk-status" class="disk-status local" role="status" aria-live="polite">Připraveno · data jsou v tomto HTML</span>
+        <p class="storage-note">Pro zálohu dat použij Exportovat JSON. Importem načteš dříve uloženou zálohu. Aktuální kopii celé aplikace stáhneš tlačítkem v prvním kroku.</p>
+        <div class="offline-actions" style="margin-top:10px"><button class="btn soft" onclick="exportJSON()">Exportovat JSON</button><label class="btn ghost" style="cursor:pointer">Importovat JSON<input type="file" accept="application/json" style="display:none" onchange="importJSON(this)"></label></div>
       </li>
     </ol>
   </section>
@@ -803,9 +804,12 @@ function renderDiskStatus(){
   document.getElementById('local-help').textContent=localOK?'Každá změna se automaticky ukládá v tomto prohlížeči. Při dalším otevření stejného souboru ji znovu načteme.':'Tento prohlížeč místní data neukládá. Pro zachování změn použij stažení HTML nebo export JSON níže.';
   document.getElementById('local-status').hidden=localOK&&!storageConflict;
   document.getElementById('local-status').textContent=storageConflict?'Jiná karta změnila data. Stáhni svou kopii HTML.':localOK?'Automatické ukládání v tomto prohlížeči.':'Místní záloha není dostupná. Stáhni HTML nebo exportuj JSON.';
-  document.querySelectorAll('[data-disk-connect]').forEach(button=>{button.hidden=!canWriteHTML();button.disabled=diskBusy;button.textContent=fileHandle?'Uložit teď':'Zapnout ukládání do HTML'});
+  document.querySelectorAll('[data-disk-connect]').forEach(button=>{button.hidden=!canWriteHTML();button.disabled=diskBusy||location.protocol!=='file:';button.textContent=fileHandle?'Uložit teď':'Zapnout ukládání do HTML'});
   document.getElementById('direct-save-step').hidden=!canWriteHTML();
-  document.getElementById('disk-help').textContent=!localOK?'Pro uchování dat stáhni HTML nebo exportuj JSON.':canWriteHTML()?'Stáhni HTML s aktuálními daty. Uložený soubor můžeš otevřít i na jiném zařízení.':'V tomto prohlížeči aktualizuješ soubor ručně: stáhni HTML s aktuálními daty a příště otevři uloženou kopii.';
+  const localFile=location.protocol==='file:';
+  document.getElementById('disk-help').textContent=localFile?'Aplikaci už máš otevřenou z disku. Tlačítkem si můžeš stáhnout novou kopii s aktuálními daty.':'Nejdřív si ulož Vyplatapp.html do počítače. Stažený soubor obsahuje aplikaci i aktuální data.';
+  document.getElementById('open-file-help').textContent=localFile?'Hotovo: máš otevřený místní HTML soubor. Pokračuj dalším krokem.':'Ve složce Stažené soubory otevři Vyplatapp.html v prohlížeči. Pak v něm přejdi do Nastavení.';
+  document.getElementById('connect-help').textContent=localFile?'Vyber tentýž otevřený soubor a povol zápis. Další změny se do něj uloží automaticky.':'Tlačítko se zpřístupní až ve staženém souboru. Nejdřív dokonči první dva kroky.';
 }
 function htmlWithData(data){return HTML_TEMPLATE.replace(DATA_PATTERN,()=>'<script id="vyplatapp-data" type="application/json">'+JSON.stringify(data).replace(/</g,'\\u003c').replace(/&/g,'\\u0026').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+'<\/script>')}
 function dataFromHTML(source){const match=source.match(DATA_PATTERN);if(!match)throw Error('Vyber offline soubor Vyplatapp.html');return validateData(JSON.parse(match[1]),true)}

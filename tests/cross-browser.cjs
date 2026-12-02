@@ -15,6 +15,7 @@ for(const name of (process.env.BROWSERS||'chromium,firefox,webkit').split(',')){
  await page.evaluate(()=>{settings.reminders=[];render()});
  assert.equal(await page.locator('.savebar').count(),0);assert.equal(await page.locator('#html-download').isVisible(),false);assert.equal(await page.locator('#disk-status').isVisible(),false);
  await page.evaluate(()=>go('settings'));assert.equal(await page.locator('#html-download').isVisible(),true);assert.equal(await page.locator('#storage-guide .storage-steps>li:visible').count(),name==='chromium'?4:3);
+ assert.deepEqual(await page.locator('#storage-guide .storage-steps>li h3').allTextContents(),['Stáhni aplikaci','Otevři stažený soubor','Zapni ukládání do HTML','Pracuj a zálohuj']);if(name==='chromium')assert.equal(await page.locator('#disk-connect').isEnabled(),true);
  if(name!=='chromium'){assert.equal(await page.locator('#disk-connect').isVisible(),false);assert.equal(await page.evaluate(()=>canWriteHTML()),false)}
  await page.evaluate(()=>go('today'));
  await page.locator('#q-amount').fill('12 345,50');await page.locator('button[onclick="quickAdd()"]').click();

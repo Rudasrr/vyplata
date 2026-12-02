@@ -11,6 +11,7 @@ try{
  await page.route('http://localhost:19876/Vyplatapp.html',route=>route.fulfill({contentType:'text/html',body:source}));
  await page.goto('http://localhost:19876/Vyplatapp.html');
  await page.clock.setFixedTime(new Date('2026-09-21T09:00:00+02:00'));
+ await page.evaluate(()=>go('settings'));assert.equal(await page.locator('#disk-connect').isDisabled(),true);assert.match(await page.locator('#connect-help').innerText(),/první dva kroky/);await page.evaluate(()=>go('today'));
  await page.evaluate(()=>{localStorage.setItem('vp.orders','original-app-sentinel');settings.reminders=[];render()});
  await page.locator('#q-amount').fill('12 345,50');await page.locator('#q-ico').fill('12345678');await page.locator('button[onclick="quickAdd()"]').click();
  assert.equal(await page.evaluate(()=>orders[0].amount),12345.5);
@@ -61,7 +62,7 @@ try{
  await page.evaluate(()=>{window.showOpenFilePicker=async()=>{throw new DOMException('cancel','AbortError')}});await page.evaluate(()=>connectHTML());assert.equal(await page.evaluate(()=>orders[0].amount),32000);
  await page.reload();assert.equal(await page.evaluate(()=>orders[0].amount),32000);assert.match(await page.locator('#disk-status').innerText(),/Obnovena novější/);
  // Unavailable storage and unavailable picker do not break CRUD.
- const fallbackContext=await browser.newContext({offline:true,viewport:{width:390,height:844}});await fallbackContext.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}});window.showOpenFilePicker=undefined});const fallback=await fallbackContext.newPage();fallback.on('pageerror',e=>errors.push(e.message));await fallback.goto('file://'+path.resolve('Vyplatapp.html'));await fallback.locator('#q-amount').fill('500');await fallback.locator('button[onclick="quickAdd()"]').click();assert.equal(await fallback.evaluate(()=>orders.length),1);await fallback.evaluate(()=>go('settings'));assert.match(await fallback.locator('#local-status').innerText(),/není dostupná/);assert.match(await fallback.locator('#disk-help').innerText(),/stáhni HTML/);
+ const fallbackContext=await browser.newContext({offline:true,viewport:{width:390,height:844}});await fallbackContext.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}});window.showOpenFilePicker=undefined});const fallback=await fallbackContext.newPage();fallback.on('pageerror',e=>errors.push(e.message));await fallback.goto('file://'+path.resolve('Vyplatapp.html'));await fallback.locator('#q-amount').fill('500');await fallback.locator('button[onclick="quickAdd()"]').click();assert.equal(await fallback.evaluate(()=>orders.length),1);await fallback.evaluate(()=>go('settings'));assert.match(await fallback.locator('#local-status').innerText(),/není dostupná/);assert.match(await fallback.locator('#local-help').innerText(),/stažení HTML/);
  assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await fallback.screenshot({path:path.join(temp,'mobile.png'),fullPage:true});await fallbackContext.close();
  // A second tab changing the same backup disconnects this tab before it can overwrite.

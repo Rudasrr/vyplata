@@ -4,7 +4,7 @@
 
 ## Ukládání
 
-V Nastavení je číslovaný návod: automatické ukládání v prohlížeči, případné zapnutí zápisu do HTML, stažení přenosné kopie a JSON záloha/obnova. Každý ruční krok má vlastní tlačítko a krátké vysvětlení. Na ostatních obrazovkách se ovládání ukládání nezobrazuje.
+V Nastavení je číslovaný návod: stáhnout HTML, otevřít stažený soubor, zapnout ukládání do něj (v podporovaných prohlížečích) a pracovat se zálohami. Dokud je aplikace otevřená z webu nebo náhledu, tlačítko zapnutí zápisu je neaktivní; zpřístupní se až po otevření místního HTML. Každý ruční krok má vlastní tlačítko a krátké vysvětlení. Na ostatních obrazovkách se ovládání ukládání nezobrazuje.
 
 Ve Firefoxu, Safari i Chrome se změny automaticky ukládají v prohlížeči. Stav uložení v Nastavení rozlišuje **Uloženo v prohlížeči** a **Uloženo na disk**. Dostupnost místního úložiště se ověřuje i při prvním spuštění.
 
