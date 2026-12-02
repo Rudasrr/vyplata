@@ -4,7 +4,9 @@
 
 ## Ukládání
 
-Ve Firefoxu, Safari i Chrome se změny automaticky ukládají v prohlížeči. Horní lišta rozlišuje **Uloženo v prohlížeči** a **Uloženo na disk**. Dostupnost místního úložiště se ověřuje i při prvním spuštění.
+V Nastavení je číslovaný návod: automatické ukládání v prohlížeči, případné zapnutí zápisu do HTML, stažení přenosné kopie a JSON záloha/obnova. Každý ruční krok má vlastní tlačítko a krátké vysvětlení. Na ostatních obrazovkách se ovládání ukládání nezobrazuje.
+
+Ve Firefoxu, Safari i Chrome se změny automaticky ukládají v prohlížeči. Stav uložení v Nastavení rozlišuje **Uloženo v prohlížeči** a **Uloženo na disk**. Dostupnost místního úložiště se ověřuje i při prvním spuštění.
 
 **Stáhnout HTML** uloží aplikaci včetně aktuálních dat do nového souboru. Pro přenos na jiné zařízení nebo do jiného prohlížeče otevři staženou kopii. Místní úložiště se mezi prohlížeči nesdílí. Vymazání dat prohlížeče, soukromý režim nebo přesunutí souboru mohou místní zálohu odstranit či znepřístupnit. Chování místního úložiště pro `file://` se může lišit podle prohlížeče; přenosná záloha je uložené HTML nebo JSON.
 

@@ -602,7 +602,7 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
 .pace-chart{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.pace-chart h3{font-size:14px;margin:0 0 10px}.pace-columns{display:flex;gap:22px;align-items:flex-end;justify-content:center}.pace-columns>div{width:45%;display:flex;flex-direction:column;align-items:center;gap:5px}.pace-columns b{font-size:14px}.pace-columns i{width:65%;max-width:100px;background:#b76b9f;border-radius:7px 7px 0 0}.pace-columns>div+div i{background:#9274bb}.pace-columns span{font-size:11px;text-align:center}.motivation{font-size:13px;line-height:1.5;margin:12px 0 0}.order-day:not(.no-orders){background:rgba(191,94,155,var(--heat,0))}.order-day.selected{outline:2px solid #a34a85;outline-offset:-2px}
 @media(max-width:559px){.pay-heading strong{font-size:21px}.daily-board .main .day-tier-value{font-size:22px}.daily-board .day-tier-value small{display:block}.view .trend-svg,#v-today .trend-svg{height:140px}}
 
-.savebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}.disk-status{font-size:12px;font-weight:700;flex:1;min-width:180px}.disk-status.ok{color:#1e7f5c}.disk-status.warn{color:#8e5c15}.disk-status.error{color:var(--danger)}.savebar .btn{font-size:12px} [hidden]{display:none!important}.disk-status.local{color:var(--ink-2)}.offline-actions{display:flex;gap:8px;flex-wrap:wrap}
+.disk-status{font-size:13px;font-weight:700;overflow-wrap:anywhere}.disk-status.ok{color:#1e7f5c}.disk-status.warn{color:#8e5c15}.disk-status.error{color:var(--danger)}.disk-status.local{color:var(--ink-2)}[hidden]{display:none!important}.offline-actions{display:flex;gap:8px;flex-wrap:wrap}.storage-steps{list-style:none;counter-reset:storage;display:grid;gap:0}.storage-steps>li{counter-increment:storage;position:relative;padding:16px 0 16px 42px;border-top:1px solid var(--line)}.storage-steps>li:first-child{border-top:0;padding-top:6px}.storage-steps>li:before{content:counter(storage);position:absolute;left:0;top:15px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--t1-soft);color:#8e2f66;font-weight:800;font-size:13px}.storage-steps>li:first-child:before{top:5px}.storage-steps h3{font-size:14px;margin:0 0 6px}.storage-steps p{font-size:13px;color:var(--ink-2);margin:0 0 10px}.storage-steps .disk-status{display:block;margin:10px 0 0}.storage-note{font-size:12px!important;margin:10px 0 0!important}
 </style>
 </head>
 <body>
@@ -619,7 +619,6 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
   <button class="tab" data-v="settings" onclick="go('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3H9.8l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.6h4.4l.4-2.6a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg><span class="tl">Nastavení</span></button>
 </div></nav>
 <div id="app">
-<div class="savebar"><span id="disk-status" class="disk-status warn" role="status" aria-live="polite">HTML není připojené pro zápis</span><button class="btn soft sm" id="disk-connect" data-disk-connect onclick="connectHTML()">Zapnout ukládání do HTML</button><button class="btn soft sm" id="html-download" onclick="downloadHTML()">Stáhnout HTML</button></div>
 
 <!-- ===== DNES ===== -->
 <section class="view active" id="v-today">
@@ -697,20 +696,37 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
     <button class="btn" onclick="saveSettings()">Uložit nastavení</button>
   </div>
 
-  <div class="card">
-    <h2>Ukládání</h2>
-    <p class="small muted" id="disk-help"></p>
-    <div class="offline-actions" style="margin:12px 0"><button class="btn" data-disk-connect onclick="connectHTML()">Zapnout ukládání do HTML</button><button class="btn soft" onclick="downloadHTML()">Stáhnout HTML</button></div>
-    <p class="small" id="local-status"></p>
-  </div>
+  <section class="card" id="storage-guide" aria-labelledby="storage-guide-title">
+    <h2 id="storage-guide-title">Jak ukládat a zálohovat data</h2>
+    <ol class="storage-steps">
+      <li>
+        <h3>Pracuj s aplikací</h3>
+        <p id="local-help">Každá změna se automaticky ukládá v tomto prohlížeči. Při dalším otevření stejného souboru ji znovu načteme.</p>
+        <p id="local-status"></p>
+        <span id="disk-status" class="disk-status local" role="status" aria-live="polite">Připraveno · data jsou v tomto HTML</span>
+      </li>
+      <li id="direct-save-step" hidden>
+        <h3>Zapni ukládání do HTML</h3>
+        <p>Vyber právě otevřený soubor Vyplatapp.html a povol zápis. Další změny se do něj uloží automaticky.</p>
+        <button class="btn" id="disk-connect" data-disk-connect onclick="connectHTML()">Zapnout ukládání do HTML</button>
+        <p class="storage-note">Po dalším otevření aplikace soubor znovu připoj.</p>
+      </li>
+      <li>
+        <h3>Stáhni přenosnou kopii</h3>
+        <p id="disk-help">Stáhni HTML s aktuálními daty. Uložený soubor můžeš otevřít i na jiném zařízení.</p>
+        <button class="btn soft" id="html-download" onclick="downloadHTML()">Stáhnout HTML</button>
+      </li>
+      <li>
+        <h3>Zálohuj nebo obnov data</h3>
+        <p>Export si odlož jako zálohu. Importem načteš data z dříve uloženého JSON.</p>
+        <div class="offline-actions"><button class="btn soft" onclick="exportJSON()">Exportovat JSON</button><label class="btn ghost" style="cursor:pointer">Importovat JSON<input type="file" accept="application/json" style="display:none" onchange="importJSON(this)"></label></div>
+      </li>
+    </ol>
+  </section>
 
   <div class="card">
-    <h2>Záloha</h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn" onclick="exportXLSX('all')">Excel – všechny objednávky</button>
-      <button class="btn soft" onclick="exportJSON()">Exportovat JSON</button>
-      <label class="btn ghost" style="cursor:pointer">Importovat JSON<input type="file" accept="application/json" style="display:none" onchange="importJSON(this)"></label>
-    </div>
+    <h2>Export do Excelu</h2>
+    <button class="btn" onclick="exportXLSX('all')">Excel – všechny objednávky</button>
     <p class="small muted" style="margin-top:10px" id="bk-info"></p>
     <details><summary>Nebezpečná zóna</summary><button class="btn danger sm" style="margin-top:10px" onclick="wipe()">Smazat data této offline kopie</button></details>
   </div>
@@ -784,9 +800,12 @@ function renderDiskStatus(){
   const clean=fileHandle&&diskRevision===revision;
   const message=diskError||(diskBusy?'Ukládám na disk…':clean?'Uloženo na disk · '+new Date(diskTime).toLocaleTimeString('cs-CZ'):fileHandle?'Čeká na uložení do souboru':!localOK?'Místní ukládání není dostupné · stáhni HTML':recovered?'Obnovena novější záloha v prohlížeči':localTime?'Uloženo v prohlížeči · '+new Date(localTime).toLocaleTimeString('cs-CZ'):'Připraveno · data jsou v tomto HTML');
   el.textContent=message;el.className='disk-status '+(diskError||!localOK&&!clean?'error':clean?'ok':diskBusy||fileHandle?'warn':'local');
+  document.getElementById('local-help').textContent=localOK?'Každá změna se automaticky ukládá v tomto prohlížeči. Při dalším otevření stejného souboru ji znovu načteme.':'Tento prohlížeč místní data neukládá. Pro zachování změn použij stažení HTML nebo export JSON níže.';
+  document.getElementById('local-status').hidden=localOK&&!storageConflict;
   document.getElementById('local-status').textContent=storageConflict?'Jiná karta změnila data. Stáhni svou kopii HTML.':localOK?'Automatické ukládání v tomto prohlížeči.':'Místní záloha není dostupná. Stáhni HTML nebo exportuj JSON.';
   document.querySelectorAll('[data-disk-connect]').forEach(button=>{button.hidden=!canWriteHTML();button.disabled=diskBusy;button.textContent=fileHandle?'Uložit teď':'Zapnout ukládání do HTML'});
-  document.getElementById('disk-help').textContent=!localOK?'Pro uchování dat stáhni HTML nebo exportuj JSON.':canWriteHTML()?'Pro automatické ukládání do souboru vyber toto HTML.':'Data se ukládají v prohlížeči. Soubor aktualizuješ stažením HTML.';
+  document.getElementById('direct-save-step').hidden=!canWriteHTML();
+  document.getElementById('disk-help').textContent=!localOK?'Pro uchování dat stáhni HTML nebo exportuj JSON.':canWriteHTML()?'Stáhni HTML s aktuálními daty. Uložený soubor můžeš otevřít i na jiném zařízení.':'V tomto prohlížeči aktualizuješ soubor ručně: stáhni HTML s aktuálními daty a příště otevři uloženou kopii.';
 }
 function htmlWithData(data){return HTML_TEMPLATE.replace(DATA_PATTERN,()=>'<script id="vyplatapp-data" type="application/json">'+JSON.stringify(data).replace(/</g,'\\u003c').replace(/&/g,'\\u0026').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+'<\/script>')}
 function dataFromHTML(source){const match=source.match(DATA_PATTERN);if(!match)throw Error('Vyber offline soubor Vyplatapp.html');return validateData(JSON.parse(match[1]),true)}

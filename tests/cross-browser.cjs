@@ -13,8 +13,10 @@ for(const name of (process.env.BROWSERS||'chromium,firefox,webkit').split(',')){
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
  await page.goto('file://'+path.resolve('Vyplatapp.html'));
  await page.evaluate(()=>{settings.reminders=[];render()});
- assert.equal(await page.locator('#html-download').isVisible(),true);
+ assert.equal(await page.locator('.savebar').count(),0);assert.equal(await page.locator('#html-download').isVisible(),false);assert.equal(await page.locator('#disk-status').isVisible(),false);
+ await page.evaluate(()=>go('settings'));assert.equal(await page.locator('#html-download').isVisible(),true);assert.equal(await page.locator('#storage-guide .storage-steps>li:visible').count(),name==='chromium'?4:3);
  if(name!=='chromium'){assert.equal(await page.locator('#disk-connect').isVisible(),false);assert.equal(await page.evaluate(()=>canWriteHTML()),false)}
+ await page.evaluate(()=>go('today'));
  await page.locator('#q-amount').fill('12 345,50');await page.locator('button[onclick="quickAdd()"]').click();
  assert.equal(await page.evaluate(()=>orders[0].amount),12345.5);assert.match(await page.locator('#disk-status').innerText(),/Uloženo v prohlížeči/);
  const id=await page.evaluate(()=>orders[0].id);
@@ -26,6 +28,7 @@ for(const name of (process.env.BROWSERS||'chromium,firefox,webkit').split(',')){
  const before=await page.evaluate(()=>({orders:copy(orders),days:copy(days),settings:copy(settings)}));
  await page.reload();assert.deepEqual(await page.evaluate(()=>({orders:copy(orders),days:copy(days),settings:copy(settings)})),before);
  const download=async action=>{const event=page.waitForEvent('download');await action();const d=await event,dest=path.join(temp,name+'-'+d.suggestedFilename());await d.saveAs(dest);return dest};
+ await page.evaluate(()=>go('settings'));
  const html=await download(()=>page.locator('#html-download').click());
  const fresh=await newContext({offline:true});const portable=await fresh.newPage();await portable.goto('file://'+html);assert.equal(await portable.evaluate(()=>orders[0].amount),15000);assert.equal(await portable.evaluate(()=>orders[0].note),'Čeština 🦋');await fresh.close();
  await page.evaluate(()=>go('settings'));
