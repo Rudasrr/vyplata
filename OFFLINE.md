@@ -1,45 +1,36 @@
 # Výplatapp offline
 
-`Vyplatapp.html` je samostatná offline verze. Obsahuje písmo Manrope, styly, skripty i data. Nemá přihlášení, síťové požadavky ani externí knihovny. Původní `index.html`, cloudové připojení a produkční data se nemění.
+`Vyplatapp.html` je samostatný soubor s písmem, styly, skripty a daty. Funguje bez internetu a přihlášení. Původní `index.html` a cloudová data se nemění.
 
-## První spuštění
+## Ukládání
 
-1. Stáhni `Vyplatapp.html` a otevři ho v Chrome nebo Edge.
-2. Klikni na **Připojit HTML pro ukládání**, vyber tentýž soubor a povol zápis.
-3. Změny objednávek, pracovního fondu, nastavení, připomínek a pauzy se automaticky zapisují přibližně po 450 ms. Zelené **Uloženo na disk** se zobrazí až po uzavření úspěšného zápisu.
-4. Po každém novém otevření HTML znovu připoj. Aplikace úmyslně neuchovává oprávnění k souborům mezi relacemi.
+Ve Firefoxu, Safari i Chrome se změny automaticky ukládají v prohlížeči. Horní lišta rozlišuje **Uloženo v prohlížeči** a **Uloženo na disk**. Dostupnost místního úložiště se ověřuje i při prvním spuštění.
 
-Přímý zápis vyžaduje podporu File System Access API a oprávnění prohlížeče. Safari, Firefox a mobilní prohlížeče mohou vyžadovat ruční **Stáhnout HTML**. Staženou kopii je potřeba uložit a příště otevřít; samotný pokus o stažení nikdy nerozsvítí zelený indikátor uložení.
+**Stáhnout HTML** uloží aplikaci včetně aktuálních dat do nového souboru. Pro přenos na jiné zařízení nebo do jiného prohlížeče otevři staženou kopii. Místní úložiště se mezi prohlížeči nesdílí. Vymazání dat prohlížeče, soukromý režim nebo přesunutí souboru mohou místní zálohu odstranit či znepřístupnit. Chování místního úložiště pro `file://` se může lišit podle prohlížeče; přenosná záloha je uložené HTML nebo JSON.
 
-## Přenos stávajících dat
+Chrome a Edge s podporou File System Access API nabízejí také **Zapnout ukládání do HTML**. Vyber tentýž soubor a povol zápis. Změny se zapisují po přibližně 450 ms, zelený stav se zobrazí až po dokončení zápisu. Po novém otevření soubor znovu připoj. Firefox a Safari toto tlačítko nezobrazují, protože nepodporují přímé přepisování uživatelem vybraného souboru.
 
-V původní aplikaci se přihlas, dokonči synchronizaci a v Nastavení exportuj JSON. V offline souboru ho importuj a připoj HTML pro zápis. Produkční data se nestahují ani nezveřejňují automaticky.
+Při nedostupném úložišti aplikace upozorní a nabídne stažení HTML nebo export JSON. Stažení samo nikdy nepotvrdí dokončený zápis na disk, protože aplikace nemůže ověřit, zda uživatel soubor uložil.
 
-Import přijímá původní JSON verze 1 i nový formát verze 2. Před sloučením ověří celý soubor. Objednávky a značky kalendáře slučuje podle ID a času změny; opakovaný import nevytváří duplicity. Při různých ID pro stejné datum vyhrává nejnovější aktivní značka. Nastavení přebírá jen z novějšího exportu nebo pokud místní nastavení ještě nemá čas změny. Import neslouží k přepsání novějších údajů starší zálohou.
+## Import a export
 
-JSON obsahuje i smazané záznamy, aby se při opakovaném importu neobnovily. Nový export zahrnuje také pauzu, stav připomínek a metadata; při sloučení se běžící pauza nepřepisuje.
+JSON přijímá původní formát verze 1 i nový formát verze 2. Import ověří celý soubor a sloučí záznamy podle ID a času změny. Opakování importu nevytvoří duplicity; starší záloha nepřepíše novější záznamy. Při různých ID pro stejné datum vyhrává nejnovější aktivní značka volna.
 
-## Zálohy a ochrana zápisu
+HTML a JSON obsahují data v otevřené podobě. Do GitHubu patří prázdná šablona, nikoliv soubor s objednávkami.
 
-- Jedna úplná záloha v `localStorage` používá vlastní klíč `vyplatapp.offline.<documentId>`. Původních klíčů `vp.*` se aplikace nedotýká. Novější zálohu automaticky obnoví a upozorní na nutnost zápisu do HTML.
-- Při nedostupné nebo zaplněné místní paměti aplikace pokračuje, ale ukáže varování. Data si ulož do HTML nebo JSON. Místní záloha není náhradou souboru a neputuje na jiné zařízení.
-- Zápisy se provádějí postupně. Změna během probíhajícího zápisu vyvolá následný zápis aktuálního stavu. Používá se výhradní režim zápisu a kontrola obsahu před přepsáním.
-- Soubor změněný jinou kartou/aplikací nebo jiná offline kopie se automaticky nepřepíše. Ulož si vlastní kopii HTML, otevři novější soubor a případně slouč JSON. Při souběžné práci používej jednu kartu na jeden soubor.
-- Chyba oprávnění nebo zápisu neodstraní místní data. Indikátor ukáže chybu a soubor je nutné znovu připojit.
-- Při čekajícím zápisu může prohlížeč zobrazit varování při zavírání. Počkej na zelený stav; zavření nebo ukončení systému nemůže aplikace vždy odložit.
-- **Smazat data této offline kopie** vyžaduje potvrzení a následně se propíše i do připojeného HTML. Předem exportuj JSON. Původní aplikaci to neovlivní.
+Excel vzniká přímo v aplikaci jako XLSX se třemi listy **Objednávky**, **Dny**, **Měsíce**, daty, formáty a součtovým vzorcem. Nepotřebuje externí knihovnu.
 
-HTML i JSON obsahují data v otevřené podobě. Sdílej pouze prázdnou šablonu nebo kopii, jejíž údaje chceš předat. Do GitHubu patří prázdná šablona, nikoliv soubor s objednávkami.
+## Ochrana dat
+
+Vlastní klíč `vyplatapp.offline.<documentId>` nezasahuje do původních klíčů `vp.*`. Novější místní záloha se při otevření obnoví. Zápisy do HTML probíhají postupně a změněný soubor se bez upozornění nepřepíše. Při souběžné práci používej jednu kartu na jeden soubor. Chyba disku či oprávnění nesmaže místní data.
+
+Smazání offline dat vyžaduje potvrzení a může se propsat do připojeného HTML. Předem exportuj JSON.
 
 ## Zachované funkce
 
-Denní a měsíční přehled, tři provizní pásma, výplata, tempo, grafy, práce z domu, objednávky včetně úprav a vrácení smazání, vyhledávání a výběr období, kalendář dovolené a volna, nastavení, připomínky, pauza se zvukem a exporty.
+Denní a měsíční přehled, provizní pásma, výplata, tempo, grafy, práce z domu, objednávky, úpravy, vrácení smazání, vyhledávání, výběr období, kalendář dovolené a volna, nastavení, připomínky, pauza se zvukem a exporty. Výpočetní kód zůstal shodný s původní aplikací. Manrope je vložené s licencí SIL OFL 1.1.
 
-Excel se vytváří přímo v aplikaci jako standardní XLSX se třemi listy **Objednávky**, **Dny**, **Měsíce**, daty, formáty a součtovým vzorcem. Nevyžaduje SheetJS ani připojení. Písmo Manrope je vloženo včetně licence SIL OFL 1.1.
-
-Připomínky a pauza potřebují otevřenou aplikaci. Uspání zařízení či omezení časovačů prohlížečem může upozornění zpozdit; po návratu se čas dopočítá. Oznámení, vibrace a udržení rozsvíceného displeje závisejí na podpoře zařízení.
-
-V offline verzi je také opravena rekurze při spuštění alarmu po vypršení pauzy.
+Připomínky a pauza potřebují otevřenou aplikaci. Uspání zařízení může upozornění zpozdit. Oznámení, vibrace a udržení rozsvíceného displeje závisejí na podpoře zařízení. V offline kopii je opravena rekurze při spuštění alarmu.
 
 ## Ověření
 
@@ -48,23 +39,21 @@ Z kořene repozitáře:
 ```sh
 node tests/calculations.cjs
 node tests/offline.cjs
-```
-
-Pro prohlížečové testy je potřeba Node.js, Playwright a Chromium. Jsou to pouze testovací nástroje; offline HTML je nepotřebuje. Je možné použít již nainstalovaný Playwright přes `PLAYWRIGHT_MODULE` a Chrome přes `CHROME_PATH`.
-
-```sh
 node tests/offline-browser.cjs
+node tests/cross-browser.cjs
 ```
 
-Ověřeno v Chrome Dev 2. 12. 2026:
+Pro prohlížečové testy je potřeba Playwright s Chromium/Firefox/WebKit. Jde pouze o testovací nástroje; offline HTML je nepotřebuje. Cestu k již nainstalovanému Playwright lze zadat přes `PLAYWRIGHT_MODULE`, Chrome přes `CHROME_PATH` a testované prohlížeče přes `BROWSERS=chromium,firefox,webkit`.
 
-- původní regresní testy a shoda výpočetního kódu;
-- přidání, úprava, smazání a vrácení objednávky, kalendář, validace nastavení, pauza a spuštění/zastavení alarmu;
-- skutečné `FileSystemFileHandle.createWritable`, automatický zápis i změny během zápisu, chyby a konflikty souboru a druhé karty;
-- znovuotevření uloženého HTML v novém prohlížečovém kontextu bez místní zálohy;
-- starý i nový JSON, opakovaný import, odmítnutí neplatných dat bez částečného importu, text obsahující uzavírací tag skriptu;
-- skutečné stažení HTML, JSON a XLSX, obnovení novější místní zálohy, nedostupné úložiště i nepodporované API;
-- mobilní rozměr 390 px bez vodorovného přetékání a nulové externí síťové požadavky;
-- nezměněné původní lokální klíče a nezměněný `index.html`.
+Ověřeno 2. 12. 2026 v Chrome 160 Dev, Firefoxu 153 a WebKitu 26.5 (jádro Safari, nikoliv samostatná aplikace Safari):
 
-Prohlížečový test nahrazuje nativní dialog výběru souboru a pro skutečné zápisy používá File System API v izolovaném úložišti OPFS v lokálním testovacím originu. Uložené HTML pak otevírá přímo přes `file://`. Nativní systémový dialog a potvrzení oprávnění musí provést uživatel při prvním spuštění. Testy nikdy nevolají produkční databázi.
+- otevření přes `file://`, objednávky, úpravy, smazání a vrácení, kalendář a nastavení;
+- automatické místní ukládání a obnovení po načtení stránky;
+- stažení HTML s daty a jeho otevření v novém čistém profilu;
+- import/export JSON, export XLSX, pauza a mobilní šířka 390 px;
+- nedostupné úložiště, skrytí nepodporovaných funkcí a odstranění nadbytečných instrukcí;
+- nulové externí síťové požadavky a žádné chyby JavaScriptu.
+
+Samostatný test v Chrome ověřuje skutečné `FileSystemFileHandle.createWritable` v OPFS, souběžné změny, chybu disku, odmítnutí oprávnění, konflikt souboru i druhé karty, validaci importu a ochranu před vložením skriptu. Nativní dialog nahrazuje testovací výběr souboru; systémové potvrzení provede uživatel.
+
+Playwright WebKit má chybu emulace offline režimu, která blokuje i prázdné místní HTML. Test WebKitu proto místo tohoto přepínače blokuje veškeré HTTP(S) požadavky. Žádné produkční databáze se testy nedotýkají.

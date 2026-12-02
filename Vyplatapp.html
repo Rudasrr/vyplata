@@ -602,7 +602,7 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
 .pace-chart{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.pace-chart h3{font-size:14px;margin:0 0 10px}.pace-columns{display:flex;gap:22px;align-items:flex-end;justify-content:center}.pace-columns>div{width:45%;display:flex;flex-direction:column;align-items:center;gap:5px}.pace-columns b{font-size:14px}.pace-columns i{width:65%;max-width:100px;background:#b76b9f;border-radius:7px 7px 0 0}.pace-columns>div+div i{background:#9274bb}.pace-columns span{font-size:11px;text-align:center}.motivation{font-size:13px;line-height:1.5;margin:12px 0 0}.order-day:not(.no-orders){background:rgba(191,94,155,var(--heat,0))}.order-day.selected{outline:2px solid #a34a85;outline-offset:-2px}
 @media(max-width:559px){.pay-heading strong{font-size:21px}.daily-board .main .day-tier-value{font-size:22px}.daily-board .day-tier-value small{display:block}.view .trend-svg,#v-today .trend-svg{height:140px}}
 
-.savebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}.disk-status{font-size:12px;font-weight:700;flex:1;min-width:180px}.disk-status.ok{color:#1e7f5c}.disk-status.warn{color:#8e5c15}.disk-status.error{color:var(--danger)}.savebar .btn{font-size:12px}.offline-actions{display:flex;gap:8px;flex-wrap:wrap}
+.savebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}.disk-status{font-size:12px;font-weight:700;flex:1;min-width:180px}.disk-status.ok{color:#1e7f5c}.disk-status.warn{color:#8e5c15}.disk-status.error{color:var(--danger)}.savebar .btn{font-size:12px} [hidden]{display:none!important}.disk-status.local{color:var(--ink-2)}.offline-actions{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -619,7 +619,7 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
   <button class="tab" data-v="settings" onclick="go('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3H9.8l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.6h4.4l.4-2.6a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg><span class="tl">Nastavení</span></button>
 </div></nav>
 <div id="app">
-<div class="savebar"><span id="disk-status" class="disk-status warn" role="status" aria-live="polite">HTML není připojené pro zápis</span><button class="btn soft sm" id="disk-connect" onclick="connectHTML()">Připojit HTML pro ukládání</button></div>
+<div class="savebar"><span id="disk-status" class="disk-status warn" role="status" aria-live="polite">HTML není připojené pro zápis</span><button class="btn soft sm" id="disk-connect" data-disk-connect onclick="connectHTML()">Zapnout ukládání do HTML</button><button class="btn soft sm" id="html-download" onclick="downloadHTML()">Stáhnout HTML</button></div>
 
 <!-- ===== DNES ===== -->
 <section class="view active" id="v-today">
@@ -698,12 +698,10 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
   </div>
 
   <div class="card">
-    <h2>Ukládání do HTML</h2>
+    <h2>Ukládání</h2>
     <p class="small muted" id="disk-help"></p>
-    <div class="offline-actions" style="margin:12px 0"><button class="btn" onclick="connectHTML()">Připojit soubor / uložit</button><button class="btn soft" onclick="downloadHTML()">Stáhnout HTML</button></div>
+    <div class="offline-actions" style="margin:12px 0"><button class="btn" data-disk-connect onclick="connectHTML()">Zapnout ukládání do HTML</button><button class="btn soft" onclick="downloadHTML()">Stáhnout HTML</button></div>
     <p class="small" id="local-status"></p>
-    <p class="small faint" style="margin-top:8px">Zelený stav potvrzuje dokončený zápis na disk. Stažení souboru je ruční záloha. HTML obsahuje všechna tvoje data, proto ho sdílej jen záměrně.</p>
-    <details><summary>Přenos dat z původní aplikace</summary><p class="small muted">V původní aplikaci se přihlas, dokonči synchronizaci a exportuj JSON v Nastavení. Zde použij Importovat JSON. Původní aplikace a její data zůstanou zachované. Import sloučí objednávky a volno podle času změny; opakovaný import nevytvoří duplicity.</p></details>
   </div>
 
   <div class="card">
@@ -714,7 +712,6 @@ code{font-size:12.5px;background:var(--t0-soft);padding:2px 6px;border-radius:6p
       <label class="btn ghost" style="cursor:pointer">Importovat JSON<input type="file" accept="application/json" style="display:none" onchange="importJSON(this)"></label>
     </div>
     <p class="small muted" style="margin-top:10px" id="bk-info"></p>
-    <p class="small faint">Excel obsahuje listy Objednávky, Dny a Měsíce. Slouží k prohlížení a tisku; do aplikace se data vrací jen přes JSON.</p>
     <details><summary>Nebezpečná zóna</summary><button class="btn danger sm" style="margin-top:10px" onclick="wipe()">Smazat data této offline kopie</button></details>
   </div>
 </section>
@@ -768,9 +765,9 @@ function validateData(raw,embedded=false){
 const embeddedRaw=JSON.parse(document.getElementById('vyplatapp-data').textContent);
 const embeddedState=validateData(embeddedRaw,true);
 const STORAGE_KEY='vyplatapp.offline.'+embeddedState.documentId;
-let localOK=true,storageConflict=false,recovered=false,bootWarning='';
+let localOK=true,localTime=null,storageConflict=false,recovered=false,bootWarning='';
 let initialState=embeddedState;
-try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const backup=validateData(JSON.parse(raw),true);if(backup.documentId===embeddedState.documentId&&(backup.savedAt||'')>(embeddedState.savedAt||'')){initialState=backup;recovered=true}}}catch(e){localOK=false;bootWarning='Místní záloha není dostupná nebo je poškozená.'}
+try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const backup=validateData(JSON.parse(raw),true);localTime=backup.savedAt;if(backup.documentId===embeddedState.documentId&&(backup.savedAt||'')>(embeddedState.savedAt||'')){initialState=backup;recovered=true}}const probe=STORAGE_KEY+'.probe';localStorage.setItem(probe,'1');localStorage.removeItem(probe)}catch(e){localOK=false;bootWarning='Místní záloha není dostupná nebo je poškozená.'}
 let settings=copy(initialState.settings),orders=copy(initialState.orders),days=copy(initialState.days),meta=copy(initialState.meta);
 let stateTime=initialState.savedAt,viewMonth=null;
 let fileHandle=null,lastDiskText=null,diskTime=null,diskError='',diskBusy=false,writeTask=null,saveTimer=null;
@@ -778,25 +775,25 @@ let revision=0,diskRevision=-1;
 function snapshot(){return {version:2,app:'vyplatapp-offline',documentId:embeddedState.documentId,savedAt:stateTime,settings,orders,days,meta,pause,fired}}
 function persist(){
   stateTime=new Date(Math.max(Date.now(),Date.parse(stateTime||'1970-01-01')+1)).toISOString();revision++;
-  try{if(storageConflict)throw Error('Jiná karta změnila zálohu');localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot()));localOK=true}catch(e){localOK=false}
+  try{if(storageConflict)throw Error('Jiná karta změnila zálohu');localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot()));localOK=true;localTime=stateTime;recovered=false}catch(e){localOK=false}
   clearTimeout(saveTimer);if(fileHandle)saveTimer=setTimeout(flushDisk,450);renderDiskStatus();
 }
+function canWriteHTML(){return window.isSecureContext!==false&&typeof window.showOpenFilePicker==='function'}
 function renderDiskStatus(){
   const el=document.getElementById('disk-status');if(!el)return;
   const clean=fileHandle&&diskRevision===revision;
-  const message=diskError|| (diskBusy?'Ukládám na disk…':clean?'Uloženo na disk · '+new Date(diskTime).toLocaleTimeString('cs-CZ'):fileHandle?'Změny čekají na zápis na disk':recovered?'Obnovena novější místní záloha · připoj HTML pro zápis':'HTML není připojené pro zápis');
-  el.textContent=message;el.className='disk-status '+(diskError?'error':clean?'ok':'warn');
-  document.getElementById('local-status').textContent=storageConflict?'Jiná karta změnila data. Stáhni si svou kopii HTML a zavři tuto kartu.':localOK?'Záloha v prohlížeči je dostupná.':'Záloha v prohlížeči není dostupná. Ulož HTML nebo exportuj JSON.';
-  document.getElementById('disk-connect').disabled=diskBusy;
-  document.getElementById('disk-connect').textContent=fileHandle?'Uložit teď':'Připojit HTML pro ukládání';
-  document.getElementById('disk-help').textContent=typeof window.showOpenFilePicker==='function'?'V Chrome nebo Edge vyber tento Vyplatapp.html a povol zápis. Změny se pak ukládají automaticky. Po každém otevření soubor znovu připoj.':'Tento prohlížeč neumí přímý zápis do HTML. Používej Stáhnout HTML a Exportovat JSON.';
+  const message=diskError||(diskBusy?'Ukládám na disk…':clean?'Uloženo na disk · '+new Date(diskTime).toLocaleTimeString('cs-CZ'):fileHandle?'Čeká na uložení do souboru':!localOK?'Místní ukládání není dostupné · stáhni HTML':recovered?'Obnovena novější záloha v prohlížeči':localTime?'Uloženo v prohlížeči · '+new Date(localTime).toLocaleTimeString('cs-CZ'):'Připraveno · data jsou v tomto HTML');
+  el.textContent=message;el.className='disk-status '+(diskError||!localOK&&!clean?'error':clean?'ok':diskBusy||fileHandle?'warn':'local');
+  document.getElementById('local-status').textContent=storageConflict?'Jiná karta změnila data. Stáhni svou kopii HTML.':localOK?'Automatické ukládání v tomto prohlížeči.':'Místní záloha není dostupná. Stáhni HTML nebo exportuj JSON.';
+  document.querySelectorAll('[data-disk-connect]').forEach(button=>{button.hidden=!canWriteHTML();button.disabled=diskBusy;button.textContent=fileHandle?'Uložit teď':'Zapnout ukládání do HTML'});
+  document.getElementById('disk-help').textContent=!localOK?'Pro uchování dat stáhni HTML nebo exportuj JSON.':canWriteHTML()?'Pro automatické ukládání do souboru vyber toto HTML.':'Data se ukládají v prohlížeči. Soubor aktualizuješ stažením HTML.';
 }
 function htmlWithData(data){return HTML_TEMPLATE.replace(DATA_PATTERN,()=>'<script id="vyplatapp-data" type="application/json">'+JSON.stringify(data).replace(/</g,'\\u003c').replace(/&/g,'\\u0026').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+'<\/script>')}
 function dataFromHTML(source){const match=source.match(DATA_PATTERN);if(!match)throw Error('Vyber offline soubor Vyplatapp.html');return validateData(JSON.parse(match[1]),true)}
 async function connectHTML(){
   if(writeTask)return writeTask;
   if(fileHandle){clearTimeout(saveTimer);return flushDisk()}
-  if(typeof window.showOpenFilePicker!=='function'){toast('Použij Stáhnout HTML nebo Chrome / Edge');return}
+  if(!canWriteHTML()){downloadHTML();return}
   try{
     const [handle]=await window.showOpenFilePicker({multiple:false,types:[{description:'Offline Výplatapp',accept:{'text/html':['.html']}}]});
     const source=await (await handle.getFile()).text(),data=dataFromHTML(source);
@@ -823,8 +820,8 @@ function flushDisk(){
     finally{diskBusy=false;writeTask=null;renderDiskStatus()}
   })();return writeTask;
 }
-function downloadFile(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}
-function downloadHTML(){downloadFile(new Blob([htmlWithData(snapshot())],{type:'text/html;charset=utf-8'}),'Vyplatapp.html');toast('HTML připravené ke stažení. Ulož stažený soubor.');/* Download completion cannot be observed: do not show disk-saved status. */}
+function downloadFile(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+function downloadHTML(){downloadFile(new Blob([htmlWithData(snapshot())],{type:'text/html;charset=utf-8'}),'Vyplatapp.html');toast('HTML připravené ke stažení');/* Download completion cannot be observed: do not show disk-saved status. */}
 window.addEventListener('beforeunload',event=>{if(diskBusy||fileHandle&&diskRevision!==revision||!localOK&&revision>0){event.preventDefault();event.returnValue=''}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&fileHandle){clearTimeout(saveTimer);flushDisk()}});
 window.addEventListener('storage',event=>{if(event.key===STORAGE_KEY){storageConflict=true;localOK=false;diskError='Jiná karta změnila data. Stáhni si svou kopii HTML.';clearTimeout(saveTimer);fileHandle=null;renderDiskStatus()}});
@@ -1235,7 +1232,7 @@ document.getElementById('o-note').addEventListener('keydown',e=>{if(e.key==='Ent
 
 let rsz;window.addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(render,150)});
 /* ================= BOOT ================= */
-resetForm(); render(); renderDiskStatus(); updatePauseTab(); if(recovered)toast('Obnovena novější místní záloha. Připoj HTML pro uložení.');if(bootWarning)toast(bootWarning);
+resetForm(); render(); renderDiskStatus(); updatePauseTab(); if(recovered)toast('Obnovena novější záloha v prohlížeči');if(bootWarning)toast(bootWarning);
 document.addEventListener('click',function once(){if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();document.removeEventListener('click',once)});
 setInterval(()=>{if(todayIso()!==document.getElementById('o-date').dataset.day){document.getElementById('o-date').dataset.day=todayIso();render()}},60000);
 </script>
